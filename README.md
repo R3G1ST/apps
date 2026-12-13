@@ -42,7 +42,8 @@ GitHub Releases ──► scripts/sync.mjs ──► public/data/* ──► Vit
 персональными `og:title`, `og:description`, `og:image`, canonical, RSS-ссылкой и
 JSON-LD `SoftwareApplication`, генерирует PWA-иконки и `404.html`.
 
-Каталог пересобирается по расписанию (раз в час), по пушу в `main`, вручную через
+Каталог проверяется каждые 5 минут (полная сборка запускается только при
+изменениях), а также по пушу в `main`, вручную через
 **Actions → Store → Run workflow** и по `repository_dispatch` с типом `app-release`.
 
 - Приватные репозитории, форки и архивы пропускаются.
@@ -123,7 +124,20 @@ JSON-LD `SoftwareApplication`, генерирует PWA-иконки и `404.htm
 
 ### Мгновенное обновление после релиза
 
-В репозитории приложения можно добавить шаг, который дергает сборку каталога:
+Каталог и так опрашивает релизы каждые 5 минут: при отсутствии изменений полная
+сборка не запускается, поэтому это почти бесплатно. Но если нужно обновление за
+секунды, репозиторий приложения может сам дёрнуть сборку.
+
+1. Создай fine-grained PAT: доступ только к `R3G1ST/apps`, право
+   **Contents: read and write**.
+2. Добавь его секретом `STORE_TOKEN` в репозиторий приложения
+   (Settings → Secrets and variables → Actions).
+3. Скопируй `examples/notify-store.yml` в
+   `.github/workflows/notify-store.yml` этого репозитория.
+
+Без секрета workflow молча пропускается, поэтому его можно добавлять заранее.
+
+Ручной вызов из терминала:
 
 ```bash
 curl -X POST \
@@ -132,8 +146,6 @@ curl -X POST \
   https://api.github.com/repos/R3G1ST/apps/dispatches \
   -d '{"event_type":"app-release"}'
 ```
-
-`STORE_TOKEN` — fine-grained PAT с правом `contents: write` на репозиторий `apps`.
 
 ## Локальная разработка
 

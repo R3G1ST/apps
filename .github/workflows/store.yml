@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Раз в час: подтягиваем новые релизы
-    - cron: '17 * * * *'
+    # Каждые 5 минут: дешёвая проверка, полная сборка только при изменениях
+    - cron: '*/5 * * * *'
   workflow_dispatch:
   repository_dispatch:
     types: [app-release]
@@ -40,10 +40,18 @@ jobs:
           restore-keys: |
             store-data-
 
+      - name: Check for updates
+        id: check
+        run: node scripts/sync.mjs --check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - run: npm ci
+        if: steps.check.outputs.changed != 'false'
 
       - name: Sync catalog from GitHub releases
         id: sync
+        if: steps.check.outputs.changed != 'false'
         continue-on-error: true
         run: node scripts/sync.mjs
         env:
@@ -54,6 +62,7 @@ jobs:
         run: echo "::warning::Не удалось обновить каталог — собираем сайт из прошлого кэша"
 
       - name: Verify catalog
+        if: steps.check.outputs.changed != 'false'
         run: |
           if [ ! -s public/data/apps.json ]; then
             echo "::error::Каталог не собран и кэша нет"
@@ -62,15 +71,19 @@ jobs:
 
       - name: Detect changes
         id: diff
+        if: steps.check.outputs.changed != 'false'
         run: node scripts/has-changed.mjs >> "$GITHUB_OUTPUT"
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
 
       - run: npm run build
+        if: steps.check.outputs.changed != 'false'
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+        if: steps.check.outputs.changed != 'false'
 
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        if: steps.check.outputs.changed != 'false'
         with:
           path: dist
 

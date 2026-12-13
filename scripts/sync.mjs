@@ -8,11 +8,9 @@
  * Запуск:  GITHUB_TOKEN=... node scripts/sync.mjs
  * Без токена локально используется `gh auth token`.
  */
-import { mkdir, writeFile, readFile, rm } from 'node:fs/promises'
+import { mkdir, writeFile, readFile, rm, appendFile } from 'node:fs/promises'
 import { execSync } from 'node:child_process'
 import path from 'node:path'
-import sharp from 'sharp'
-import { generateOgImages } from './og.mjs'
 import { generateArtifacts } from './artifacts.mjs'
 
 const OWNER = process.env.STORE_OWNER || 'R3G1ST'
@@ -20,6 +18,7 @@ const API = 'https://api.github.com'
 const OUT_DIR = path.resolve('public/data')
 const ICON_DIR = path.join(OUT_DIR, 'icons')
 const SHOT_DIR = path.join(OUT_DIR, 'screenshots')
+const SIGNATURE_FILE = path.join(OUT_DIR, 'signature.txt')
 
 const MAX_ICON_BYTES = 3_000_000
 const MAX_SHOT_BYTES = 8_000_000
@@ -41,6 +40,12 @@ function getToken() {
 }
 
 const TOKEN = getToken()
+
+async function setOutput(key, value) {
+  const file = process.env.GITHUB_OUTPUT
+  if (!file) return
+  await appendFile(file, `${key}=${value}\n`)
+}
 
 async function apiRequest(p) {
   const res = await fetch(API + p, {
@@ -104,6 +109,35 @@ async function listReleases(repo) {
   const list = await apiJson(`/repos/${repo.full_name}/releases?per_page=${RELEASES_PER_APP}`)
   if (!Array.isArray(list)) return []
   return list.filter((r) => !r.draft)
+}
+
+/**
+ * Отпечаток состояния всех репозиториев: пуш, последний релиз и его файлы.
+ * Позволяет пропускать полную сборку, если ничего не изменилось.
+ */
+async function computeSignature(repos) {
+  const parts = []
+
+  for (const repo of repos) {
+    const list = await apiJson(`/repos/${repo.full_name}/releases?per_page=1`)
+    const release = Array.isArray(list) ? list.find((item) => !item.draft) : null
+    const assets = (release?.assets || [])
+      .map((asset) => `${asset.id}:${asset.size}:${asset.name}`)
+      .join(',')
+
+    parts.push(
+      [
+        repo.full_name,
+        repo.pushed_at,
+        release?.tag_name || '',
+        release?.published_at || '',
+        release?.prerelease ? 'pre' : '',
+        assets,
+      ].join('|'),
+    )
+  }
+
+  return parts.sort().join('\n')
 }
 
 const EXT_PLATFORM = {
@@ -244,6 +278,7 @@ function pngFromIco(buffer) {
 }
 
 async function encodeImage(buf, size, quality) {
+  const { default: sharp } = await import('sharp')
   const options = size
     ? { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }
     : undefined
@@ -322,6 +357,7 @@ async function collectIcon(repo, store, slug) {
 
 async function saveScreenshot(slug, index, buf, source) {
   try {
+    const { default: sharp } = await import('sharp')
     const out = await sharp(buf)
       .resize({ width: 1600, withoutEnlargement: true })
       .webp({ quality: 82 })
@@ -440,6 +476,23 @@ function assetRank(platform, asset) {
   return ext * 10 + arch
 }
 
+async function hasChanges(signature) {
+  if (process.env.FORCE_SYNC === '1') return true
+
+  const isCI = process.env.CI === 'true' || Boolean(process.env.GITHUB_ACTIONS)
+  const event = process.env.GITHUB_EVENT_NAME
+  if (isCI && event !== 'schedule') return true
+
+  try {
+    const previous = (await readFile(SIGNATURE_FILE, 'utf8')).trim()
+    if (previous !== signature) return true
+    await readFile(path.join(OUT_DIR, 'apps.json'))
+    return false
+  } catch {
+    return true
+  }
+}
+
 async function buildEntry(repo) {
   const slug = repo.name.toLowerCase()
   const override = OVERRIDES[slug] || {}
@@ -541,15 +594,34 @@ async function buildEntry(repo) {
 
 async function main() {
   console.log(`R3 Store sync · owner=${OWNER} · token=${TOKEN ? 'yes' : 'NO'}`)
+
+  const repos = await listRepos()
+  console.log(`Репозиториев найдено: ${repos.length}`)
+
+  const signature = await computeSignature(repos)
+  const checkOnly = process.argv.includes('--check')
+
+  if (checkOnly) {
+    const changed = await hasChanges(signature)
+    await setOutput('changed', String(changed))
+    console.log(changed ? 'Есть новые релизы' : 'Изменений в релизах нет')
+    return
+  }
+
+  if (!(await hasChanges(signature))) {
+    await setOutput('changed', 'false')
+    console.log('Изменений в релизах нет — сборка пропущена')
+    return
+  }
+
+  await setOutput('changed', 'true')
+
   for (const dir of ['icons', 'screenshots', 'og', 'feed', 'appcast', 'latest', 'badges']) {
     await rm(path.join(OUT_DIR, dir), { recursive: true, force: true })
   }
   await mkdir(ICON_DIR, { recursive: true })
   await mkdir(SHOT_DIR, { recursive: true })
   await loadOverrides()
-
-  const repos = await listRepos()
-  console.log(`Репозиториев найдено: ${repos.length}`)
 
   const apps = []
   for (const repo of repos) {
@@ -576,6 +648,7 @@ async function main() {
   await writeFile(path.join(OUT_DIR, 'apps.json'), JSON.stringify(payload, null, 2) + '\n')
 
   try {
+    const { generateOgImages } = await import('./og.mjs')
     await generateOgImages(payload)
     console.log(`OG-картинки: ${apps.length + 1} → public/data/og/`)
   } catch (err) {
@@ -588,6 +661,8 @@ async function main() {
   } catch (err) {
     console.warn(`Артефакты не собраны: ${err.message}`)
   }
+
+  await writeFile(SIGNATURE_FILE, signature + '\n')
 
   console.log(`Готово: ${apps.length} приложений → public/data/apps.json`)
 }
