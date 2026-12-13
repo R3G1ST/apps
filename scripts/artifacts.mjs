@@ -108,7 +108,7 @@ function appcastXml(app, assets) {
       <pubDate>${rfc822(app.publishedAt)}</pubDate>
       <sparkle:shortVersionString>${esc(app.version)}</sparkle:shortVersionString>
       <sparkle:version>${esc(app.version)}</sparkle:version>
-      <description>${cdata(app.notes || app.tagline)}</description>
+      <description>${cdata(plain(app.notes || app.tagline, 4000))}</description>
       <enclosure url="${esc(enclosure.url)}" length="${enclosure.size}" type="application/octet-stream" sparkle:os="macos"/>
     </item>
   </channel>

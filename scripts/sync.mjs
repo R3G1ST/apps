@@ -140,8 +140,10 @@ export function archOf(name) {
   if (/universal/.test(n)) return 'universal'
   if (/arm64|aarch64|apple.?silicon/.test(n)) return 'arm64'
   if (/armv7|armeabi/.test(n)) return 'arm'
+  if (/win(dows)?[-_ ]?64|win64/.test(n)) return 'x64'
   if (/x64|amd64|x86[_-]64/.test(n)) return 'x64'
-  if (/win32|i[3-6]86|32[-_]?bit|(^|[^a-z0-9])x86([^_0-9]|$)/.test(n)) return 'x86'
+  if (/win(dows)?[-_ ]?32|win32/.test(n)) return 'x86'
+  if (/i[3-6]86|32[-_]?bit|(^|[^a-z0-9])x86([^_0-9]|$)/.test(n)) return 'x86'
   return null
 }
 
