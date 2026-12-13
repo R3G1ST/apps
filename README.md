@@ -14,6 +14,11 @@ GitHub Releases ──► scripts/sync.mjs ──► public/data/apps.json ─�
 
 - `scripts/sync.mjs` обходит публичные репозитории `R3G1ST`, берёт последний релиз
   и раскладывает файлы по платформам.
+- Для каждой карточки генерируется OG-картинка 1200×630 (`scripts/og.mjs`) — превью
+  для Telegram, Discord и других мессенджеров.
+- `scripts/postbuild.mjs` собирает статические страницы `/app/<slug>/` с
+  персональными `og:title`, `og:description`, `og:image` и canonical-ссылкой.
+- На странице Android TV показывается QR-код на APK.
 - Каталог пересобирается по расписанию (раз в час), по пушу в `main` и вручную
   через **Actions → Store → Run workflow**.
 - Приватные репозитории, форки и архивы пропускаются.
@@ -91,6 +96,13 @@ npm run preview
 ```
 
 `public/data` не коммитится: каталог всегда генерируется заново.
+
+Если сайт переезжает на другой домен, задай `SITE_URL` при сборке — он попадёт в
+canonical и в `og:image`:
+
+```bash
+SITE_URL="https://example.com/apps" npm run build
+```
 
 ## Структура
 

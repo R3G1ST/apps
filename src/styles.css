@@ -6,7 +6,7 @@
   --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.16);
   --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.022));
-  --header-bg: rgba(8, 8, 12, 0.72);
+  --header-bg: rgba(10, 10, 16, 0.86);
   --chip-bg: rgba(255, 255, 255, 0.028);
   --chip-on: rgba(255, 255, 255, 0.11);
   --surface: rgba(255, 255, 255, 0.04);
@@ -32,7 +32,7 @@ html[data-theme='light'] {
   --line: rgba(10, 10, 20, 0.09);
   --line-strong: rgba(10, 10, 20, 0.2);
   --card-bg: linear-gradient(180deg, #ffffff, #fbfbfe);
-  --header-bg: rgba(244, 244, 247, 0.78);
+  --header-bg: rgba(244, 244, 247, 0.9);
   --chip-bg: rgba(10, 10, 20, 0.03);
   --chip-on: rgba(10, 10, 20, 0.09);
   --surface: rgba(10, 10, 20, 0.035);
@@ -868,6 +868,54 @@ html[data-theme='light'] .pdot.android {
   border-radius: 14px;
   overflow: hidden;
   background: var(--chip-bg);
+}
+
+.qr-card {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--chip-bg);
+}
+
+.qr-box {
+  flex: none;
+  padding: 8px;
+  background: #fff;
+  border-radius: 12px;
+  line-height: 0;
+}
+
+.qr-text {
+  min-width: 0;
+  font-size: 12.8px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.qr-text b {
+  display: block;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.qr-text p {
+  margin: 0 0 8px;
+}
+
+.qr-text code {
+  font: 500 11.5px ui-monospace, Menlo, monospace;
+  color: var(--code-text);
+  background: var(--code-bg);
+  padding: 4px 7px;
+  border-radius: 6px;
+  display: inline-block;
+  word-break: break-all;
 }
 
 .file {

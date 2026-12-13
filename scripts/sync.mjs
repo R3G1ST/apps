@@ -9,6 +9,7 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises'
 import { execSync } from 'node:child_process'
 import path from 'node:path'
+import { generateOgImages } from './og.mjs'
 
 const OWNER = process.env.STORE_OWNER || 'R3G1ST'
 const API = 'https://api.github.com'
@@ -447,6 +448,14 @@ async function main() {
   }
 
   await writeFile(path.join(OUT_DIR, 'apps.json'), JSON.stringify(payload, null, 2) + '\n')
+
+  try {
+    await generateOgImages(payload)
+    console.log(`OG-картинки: ${apps.length + 1} → public/data/og/`)
+  } catch (err) {
+    console.warn(`OG-картинки не собраны: ${err.message}`)
+  }
+
   console.log(`Готово: ${apps.length} приложений → public/data/apps.json`)
 }
 

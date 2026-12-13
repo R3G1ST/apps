@@ -46,6 +46,9 @@ const ru: Dict = {
   'app.files': 'Файлы для {os}',
   'app.screenshots': 'Скриншоты',
   'app.also': 'Другие платформы',
+  'qr.tv.title': 'Установка на телевизор',
+  'qr.tv.body':
+    'Отсканируй код телефоном — откроется ссылка на APK. На телевизоре установи через Downloader или ADB.',
   'app.notFound': 'Приложение не найдено',
   'app.backHome': 'Вернуться в каталог',
   'app.expand': 'Показать полностью',
@@ -125,6 +128,9 @@ const en: Dict = {
   'app.files': 'Files for {os}',
   'app.screenshots': 'Screenshots',
   'app.also': 'Other platforms',
+  'qr.tv.title': 'Install on your TV',
+  'qr.tv.body':
+    'Scan the code with your phone to open the APK link. On the TV, install via Downloader or ADB.',
   'app.notFound': 'App not found',
   'app.backHome': 'Back to catalog',
   'app.expand': 'Read more',

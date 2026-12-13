@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { QRCodeSVG } from 'qrcode.react'
 import type { AppEntry, PlatformId } from '../types'
 import {
   appPlatforms,
@@ -175,6 +176,25 @@ export function AppDetail({ apps, loading }: Props) {
                 {PLATFORM_META[platform].label}
               </button>
             ))}
+          </div>
+        )}
+
+        {active === 'androidtv' && primary && (
+          <div className="qr-card">
+            <div className="qr-box">
+              <QRCodeSVG
+                value={primary.url}
+                size={112}
+                level="M"
+                bgColor="#ffffff"
+                fgColor="#0b0b12"
+              />
+            </div>
+            <div className="qr-text">
+              <b>{t('qr.tv.title')}</b>
+              <p>{t('qr.tv.body')}</p>
+              <code>adb install {primary.name}</code>
+            </div>
           </div>
         )}
 
