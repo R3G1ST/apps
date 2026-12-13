@@ -4,7 +4,14 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './styles.css'
 
-const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
+const base = import.meta.env.BASE_URL
+const basename = base.replace(/\/$/, '') || '/'
+
+// Совместимость со старыми ссылками вида /apps/#/app/vela
+if (window.location.hash.startsWith('#/')) {
+  const path = window.location.hash.slice(1)
+  window.history.replaceState(null, '', `${basename}${path}`)
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -13,3 +20,11 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {
+      /* офлайн-режим просто не включится */
+    })
+  })
+}

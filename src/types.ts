@@ -12,7 +12,16 @@ export interface Asset {
   size: number
   downloads: number
   ext: string
+  arch?: string | null
   sha256?: string
+}
+
+export interface ReleaseRef {
+  version: string
+  tag: string
+  publishedAt: string
+  url: string
+  prerelease: boolean
 }
 
 export interface AppEntry {
@@ -29,10 +38,12 @@ export interface AppEntry {
   license: string | null
   version: string
   tag: string
+  prerelease: boolean
   publishedAt: string
   notes: string
   downloads: number
   platforms: Partial<Record<PlatformId, Asset[]>>
+  history: ReleaseRef[]
   repoUrl: string
   releasesUrl: string
   downloadsUrl: string

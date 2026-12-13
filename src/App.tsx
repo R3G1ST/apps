@@ -1,18 +1,23 @@
-import { useEffect } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { I18nProvider } from './lib/i18n'
+import { lazy, Suspense } from 'react'
+import { Route, Routes } from 'react-router-dom'
+import { I18nProvider, useI18n } from './lib/i18n'
 import { useStore } from './lib/useStore'
 import { Header } from './components/Header'
 import { Footer } from './components/Footer'
 import { Catalog } from './components/Catalog'
-import { AppDetail } from './components/AppDetail'
+import { NotFound } from './components/NotFound'
 
-function ScrollToTop() {
-  const { pathname } = useLocation()
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
-  return null
+const AppDetail = lazy(() =>
+  import('./components/AppDetail').then((module) => ({ default: module.AppDetail })),
+)
+
+function RouteFallback() {
+  const { t } = useI18n()
+  return (
+    <main className="wrap detail-loading">
+      <div className="loading">{t('loading')}</div>
+    </main>
+  )
 }
 
 function Shell() {
@@ -22,17 +27,17 @@ function Shell() {
   return (
     <>
       <Header />
-      <ScrollToTop />
       <Routes>
-        <Route
-          path="/"
-          element={<Catalog apps={apps} loading={loading} error={error} />}
-        />
+        <Route path="/" element={<Catalog apps={apps} loading={loading} error={error} />} />
         <Route
           path="/app/:slug"
-          element={<AppDetail apps={apps} loading={loading} />}
+          element={
+            <Suspense fallback={<RouteFallback />}>
+              <AppDetail apps={apps} loading={loading} />
+            </Suspense>
+          }
         />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
       <Footer generatedAt={data?.generatedAt} />
     </>

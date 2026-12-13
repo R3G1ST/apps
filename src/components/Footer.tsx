@@ -1,5 +1,5 @@
 import { useI18n } from '../lib/i18n'
-import { formatDate } from '../lib/format'
+import { assetUrl, formatDate } from '../lib/format'
 
 export function Footer({ generatedAt }: { generatedAt?: string }) {
   const { t, lang } = useI18n()
@@ -22,6 +22,10 @@ export function Footer({ generatedAt }: { generatedAt?: string }) {
             rel="noopener noreferrer"
           >
             {t('footer.storeJson')}
+          </a>
+          {' · '}
+          <a href={assetUrl('data/feed.xml')} target="_blank" rel="noopener noreferrer">
+            RSS
           </a>
         </span>
       </div>

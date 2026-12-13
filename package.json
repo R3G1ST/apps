@@ -8,7 +8,9 @@
     "dev": "vite",
     "sync": "node scripts/sync.mjs",
     "build": "tsc --noEmit && vite build && node scripts/postbuild.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "smoke": "node scripts/smoke.mjs",
+    "check-links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "dompurify": "^3.5.1",

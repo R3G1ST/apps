@@ -2,27 +2,53 @@
 
 Каталог приложений R3G1ST: https://r3g1st.github.io/apps/
 
-Сайт сам собирает список приложений из **публичных релизов GitHub**. Достаточно
-выпустить релиз с файлами — карточка появится в каталоге в течение часа (или сразу
-после ручного запуска workflow).
+Сайт сам собирает приложения из **публичных релизов GitHub**. Достаточно выпустить
+релиз с файлами — карточка появится в каталоге в течение часа (или сразу после
+ручного запуска workflow).
+
+## Возможности
+
+- Каталог с поиском (`⌘K` / `/`), фильтрами по платформе и категории, сортировкой.
+- Состояние фильтров хранится в URL — ссылкой можно поделиться.
+- Избранное (localStorage) и фильтр «Избранное».
+- Бейджи «Новое» и «Бета», история версий с переходом к релизу.
+- Выбор файла по архитектуре (`Apple Silicon`, `Intel`, `ARM64`, `x64`, `Universal`).
+- Скриншоты с лайтбоксом, копирование SHA256, кнопка «Поделиться».
+- QR-код на APK для установки на Android TV.
+- RU / EN, тёмная и светлая темы, PWA (устанавливается на телефон, офлайн-оболочка).
+- Персональные OG-картинки 1200×630 для Telegram/Discord.
+- RSS-ленты, Sparkle appcast, `latest.json` и SVG-бейджи версий.
 
 ## Как это работает
 
 ```
-GitHub Releases ──► scripts/sync.mjs ──► public/data/apps.json ──► Vite build ──► Pages
+GitHub Releases ──► scripts/sync.mjs ──► public/data/* ──► Vite build ──► Pages
 ```
 
-- `scripts/sync.mjs` обходит публичные репозитории `R3G1ST`, берёт последний релиз
-  и раскладывает файлы по платформам.
-- Для каждой карточки генерируется OG-картинка 1200×630 (`scripts/og.mjs`) — превью
-  для Telegram, Discord и других мессенджеров.
-- `scripts/postbuild.mjs` собирает статические страницы `/app/<slug>/` с
-  персональными `og:title`, `og:description`, `og:image` и canonical-ссылкой.
-- На странице Android TV показывается QR-код на APK.
-- Каталог пересобирается по расписанию (раз в час), по пушу в `main` и вручную
-  через **Actions → Store → Run workflow**.
+`scripts/sync.mjs` обходит публичные репозитории `R3G1ST`, берёт последний релиз,
+раскладывает файлы по платформам и генерирует:
+
+| Что | Куда |
+|---|---|
+| каталог | `data/apps.json` |
+| иконки и скриншоты | `data/icons/*.webp`, `data/screenshots/*.webp` |
+| OG-картинки | `data/og/<slug>.png`, `data/og/store.png` |
+| RSS | `data/feed.xml`, `data/feed/<slug>.xml` |
+| Sparkle appcast | `data/appcast/<slug>.xml` |
+| обновления для Windows | `data/latest/<slug>.json` |
+| бейджи версий | `data/badges/<slug>.svg` |
+
+`scripts/postbuild.mjs` собирает статические страницы `/app/<slug>/` с
+персональными `og:title`, `og:description`, `og:image`, canonical, RSS-ссылкой и
+JSON-LD `SoftwareApplication`, генерирует PWA-иконки и `404.html`.
+
+Каталог пересобирается по расписанию (раз в час), по пушу в `main`, вручную через
+**Actions → Store → Run workflow** и по `repository_dispatch` с типом `app-release`.
+
 - Приватные репозитории, форки и архивы пропускаются.
-- Сайт статический, данные и картинки скачиваются один раз при сборке.
+- Если GitHub API недоступен, деплоится последний удачный каталог из кэша.
+- Если данные не изменились (плановый запуск), деплой пропускается.
+- После деплоя выполняется smoke-тест, раз в неделю проверяются ссылки на ассеты.
 
 ## Платформы
 
@@ -39,22 +65,25 @@ GitHub Releases ──► scripts/sync.mjs ──► public/data/apps.json ─�
 
 Архивы без платформы в имени игнорируются. Служебные файлы (`SHA256SUMS`,
 `checksums.txt`, `*.sig`, `install.sh`) не показываются как загрузки, но
-контрольные суммы из них подхватываются автоматически.
+контрольные суммы из них подхватываются автоматически. Архитектура (`arm64`,
+`x64`, `universal`, `x86`) определяется по имени файла и показывается в списке.
 
 ## `store.json`
 
-Необязательный файл в корне репозитория. Позволяет задать красивое название,
-описание, иконку и скриншоты, не меняя код сайта.
+Необязательный файл в корне репозитория. Позволяет задать название, описание,
+иконку, скриншоты и прочие детали, не меняя код сайта.
 
 ```json
 {
   "name": "Vela",
   "tagline": "Remote Play для PlayStation 5/4 — современный интерфейс для macOS",
-  "description": "Полное описание приложения в markdown.",
+  "description": "Полное описание приложения.",
   "category": "media",
   "icon": "assets/icon.png",
   "screenshots": ["docs/screen-1.png", "docs/screen-2.png"],
   "homepage": "https://example.com",
+  "version": "1.5.4",
+  "hidden": false,
   "platform": "macos",
   "platforms": {
     "windows": ["win64", "setup"],
@@ -70,14 +99,41 @@ GitHub Releases ──► scripts/sync.mjs ──► public/data/apps.json ─�
 
 - `category`: `media`, `security`, `tools`, `utilities`, `productivity`,
   `communication`, `streaming`, `apps`.
-- `icon`: путь в репозитории или полный URL.
-- `screenshots`: массив путей или URL.
+- `icon`: путь в репозитории или полный URL. Поддерживаются PNG, SVG, WebP и ICO.
+- `screenshots`: массив путей или URL. При сборке ресайзятся до 1600 px и
+  конвертируются в WebP.
+- `version`: переопределяет версию из тега (например, если тег технический).
+- `hidden: true` — убрать приложение из каталога, не удаляя релиз.
 - `platform` / `platforms`: подсказки для архивов, которые нельзя однозначно
   разложить по расширению (`platforms` — платформа → подстроки имени файла).
 - `installNotes`: переопределяет стандартную инструкцию для платформы.
 
 Если `store.json` нет, название и описание берутся из репозитория, а для части
-старых проектов используются значения из `catalog.overrides.json`.
+старых проектов используются значения из `catalog.overrides.json` (там же можно
+скрыть приложение через `"hidden": true`).
+
+## Полезные ссылки
+
+- Бейдж версии для README:
+  `![version](https://r3g1st.github.io/apps/data/badges/vela.svg)`
+- RSS: `https://r3g1st.github.io/apps/data/feed.xml`
+- RSS приложения: `…/data/feed/<slug>.xml`
+- Sparkle appcast: `…/data/appcast/<slug>.xml`
+- Windows-обновления: `…/data/latest/<slug>.json`
+
+### Мгновенное обновление после релиза
+
+В репозитории приложения можно добавить шаг, который дергает сборку каталога:
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer $STORE_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  https://api.github.com/repos/R3G1ST/apps/dispatches \
+  -d '{"event_type":"app-release"}'
+```
+
+`STORE_TOKEN` — fine-grained PAT с правом `contents: write` на репозиторий `apps`.
 
 ## Локальная разработка
 
@@ -88,17 +144,19 @@ npm run sync          # нужен gh auth token или GITHUB_TOKEN
 npm run dev           # http://localhost:5173/apps/
 ```
 
-Сборка:
+Сборка и проверки:
 
 ```bash
-npm run build
+npm run build         # tsc + vite + статические страницы
 npm run preview
+npm run smoke         # проверка задеплоенного сайта
+npm run check-links   # HEAD по всем файлам релизов
 ```
 
 `public/data` не коммитится: каталог всегда генерируется заново.
 
 Если сайт переезжает на другой домен, задай `SITE_URL` при сборке — он попадёт в
-canonical и в `og:image`:
+canonical, OG-теги, RSS и appcast:
 
 ```bash
 SITE_URL="https://example.com/apps" npm run build
@@ -107,9 +165,14 @@ SITE_URL="https://example.com/apps" npm run build
 ## Структура
 
 ```
-scripts/sync.mjs      сборка каталога из GitHub API
+scripts/sync.mjs        сборка каталога, иконок и скриншотов
+scripts/og.mjs          OG-картинки 1200×630
+scripts/artifacts.mjs   RSS, appcast, latest.json, бейджи
+scripts/postbuild.mjs   статические страницы, JSON-LD, PWA-иконки, 404
+scripts/smoke.mjs       проверка задеплоенного сайта
+scripts/check-links.mjs проверка ссылок на релизные файлы
 catalog.overrides.json  ручные названия/описания для старых проектов
-src/components/       интерфейс (каталог, карточка, страница приложения)
-src/lib/              i18n, платформы, форматирование, markdown
-.github/workflows/    сборка и деплой на GitHub Pages
+src/components/         интерфейс (каталог, карточка, страница приложения)
+src/lib/                i18n, платформы, форматирование, избранное, markdown
+.github/workflows/      сборка, деплой, еженедельная проверка ссылок
 ```

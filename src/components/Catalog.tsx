@@ -1,10 +1,25 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import type { AppEntry, PlatformId } from '../types'
 import { appPlatforms, PLATFORM_META, PLATFORM_ORDER } from '../lib/platforms'
-import { useI18n } from '../lib/i18n'
+import { categoryLabel, useI18n } from '../lib/i18n'
+import { useFavorites } from '../lib/favorites'
 import { AppCard } from './AppCard'
 
 type SortKey = 'updated' | 'downloads' | 'name'
+
+const CATEGORY_ORDER = [
+  'media',
+  'security',
+  'tools',
+  'utilities',
+  'communication',
+  'productivity',
+  'streaming',
+  'apps',
+]
+
+const SORT_KEYS: SortKey[] = ['updated', 'downloads', 'name']
 
 interface Props {
   apps: AppEntry[]
@@ -14,15 +29,97 @@ interface Props {
 
 export function Catalog({ apps, loading, error }: Props) {
   const { t, lang } = useI18n()
-  const [query, setQuery] = useState('')
-  const [platform, setPlatform] = useState<PlatformId | 'all'>('all')
-  const [sort, setSort] = useState<SortKey>('updated')
+  const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const { favorites, isFavorite, toggle } = useFavorites()
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  const query = params.get('q') ?? ''
+  const sortParam = params.get('sort') as SortKey | null
+  const sort: SortKey = sortParam && SORT_KEYS.includes(sortParam) ? sortParam : 'updated'
+  const favOnly = params.get('fav') === '1'
 
   const availablePlatforms = useMemo(() => {
     const set = new Set<PlatformId>()
     for (const app of apps) for (const p of appPlatforms(app)) set.add(p)
     return PLATFORM_ORDER.filter((p) => set.has(p))
   }, [apps])
+
+  const availableCategories = useMemo(() => {
+    const set = new Set(apps.map((app) => app.category))
+    return CATEGORY_ORDER.filter((category) => set.has(category))
+  }, [apps])
+
+  const platformParam = params.get('platform')
+  const platform: PlatformId | 'all' =
+    platformParam && availablePlatforms.includes(platformParam as PlatformId)
+      ? (platformParam as PlatformId)
+      : 'all'
+
+  const categoryParam = params.get('cat')
+  const category =
+    categoryParam && availableCategories.includes(categoryParam) ? categoryParam : 'all'
+
+  function setParam(key: string, value: string | null, defaultValue?: string) {
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous)
+        if (!value || value === defaultValue) next.delete(key)
+        else next.set(key, value)
+        return next
+      },
+      { replace: true },
+    )
+  }
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const typing =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT'
+      if ((event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) || (event.key === '/' && !typing)) {
+        event.preventDefault()
+        searchRef.current?.focus()
+        searchRef.current?.select()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    if (loading) return
+    try {
+      const raw = sessionStorage.getItem('r3-catalog-scroll')
+      if (!raw) return
+      const saved = JSON.parse(raw) as { path?: string; y?: number }
+      if (saved.path === location.pathname && typeof saved.y === 'number') {
+        window.scrollTo(0, saved.y)
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [loading, location.pathname])
+
+  useEffect(() => {
+    let frame = 0
+    const onScroll = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        sessionStorage.setItem(
+          'r3-catalog-scroll',
+          JSON.stringify({ path: location.pathname, y: window.scrollY }),
+        )
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [location.pathname])
 
   const stats = useMemo(() => {
     const files = apps.reduce(
@@ -36,7 +133,9 @@ export function Catalog({ apps, loading, error }: Props) {
   const list = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const filtered = apps.filter((app) => {
+      if (favOnly && !isFavorite(app.slug)) return false
       if (platform !== 'all' && !(app.platforms[platform]?.length ?? 0)) return false
+      if (category !== 'all' && app.category !== category) return false
       if (!needle) return true
       const hay = [app.name, app.tagline, app.description, app.category, app.slug, ...app.topics]
         .join(' ')
@@ -49,7 +148,7 @@ export function Catalog({ apps, loading, error }: Props) {
       if (sort === 'downloads') return b.downloads - a.downloads
       return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
     })
-  }, [apps, platform, query, sort, lang])
+  }, [apps, platform, category, favOnly, query, sort, lang, favorites])
 
   if (loading) {
     return (
@@ -99,19 +198,21 @@ export function Catalog({ apps, loading, error }: Props) {
               <path d="m20 20-3.5-3.5" />
             </svg>
             <input
+              ref={searchRef}
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => setParam('q', event.target.value || null)}
               placeholder={t('search.placeholder')}
               autoComplete="off"
               aria-label={t('search.placeholder')}
             />
+            <kbd className="search-hint">⌘K</kbd>
           </label>
 
           <select
             className="sortsel"
             value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
+            onChange={(event) => setParam('sort', event.target.value, 'updated')}
             aria-label={t('catalog.title')}
           >
             <option value="updated">{t('sort.updated')}</option>
@@ -123,8 +224,11 @@ export function Catalog({ apps, loading, error }: Props) {
         <div className="chips">
           <button
             type="button"
-            className={`chip ${platform === 'all' ? 'on' : ''}`}
-            onClick={() => setPlatform('all')}
+            className={`chip ${platform === 'all' && !favOnly ? 'on' : ''}`}
+            onClick={() => {
+              setParam('platform', null)
+              setParam('fav', null)
+            }}
           >
             {t('filter.all')}
           </button>
@@ -133,13 +237,46 @@ export function Catalog({ apps, loading, error }: Props) {
               type="button"
               key={p}
               className={`chip ${platform === p ? 'on' : ''}`}
-              onClick={() => setPlatform(p)}
+              onClick={() => setParam('platform', p, 'all')}
             >
               <span className={`dot c-${PLATFORM_META[p].tone}`} />
               {PLATFORM_META[p].label}
             </button>
           ))}
+          <button
+            type="button"
+            className={`chip fav-chip ${favOnly ? 'on' : ''}`}
+            onClick={() => setParam('fav', favOnly ? null : '1')}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill={favOnly ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+              <path d="M12 20.5s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.6a4.5 4.5 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10Z" />
+            </svg>
+            {t('filter.favorites')}
+            {favorites.length > 0 && <span className="chip-count">{favorites.length}</span>}
+          </button>
         </div>
+
+        {availableCategories.length > 1 && (
+          <div className="chips chips-sub">
+            <button
+              type="button"
+              className={`chip small ${category === 'all' ? 'on' : ''}`}
+              onClick={() => setParam('cat', null)}
+            >
+              {t('filter.allCategories')}
+            </button>
+            {availableCategories.map((item) => (
+              <button
+                type="button"
+                key={item}
+                className={`chip small ${category === item ? 'on' : ''}`}
+                onClick={() => setParam('cat', item, 'all')}
+              >
+                {categoryLabel(item, t)}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="stats">
           <span>
@@ -161,7 +298,9 @@ export function Catalog({ apps, loading, error }: Props) {
         </div>
 
         {list.length === 0 ? (
-          <div className="empty">{t('empty')}</div>
+          <div className="empty">
+            {favOnly && favorites.length === 0 ? t('empty.favorites') : t('empty')}
+          </div>
         ) : (
           <div className="grid">
             {list.map((app, index) => (

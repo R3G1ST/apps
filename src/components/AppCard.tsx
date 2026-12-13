@@ -3,6 +3,7 @@ import type { AppEntry } from '../types'
 import { appPlatforms, initials, PLATFORM_META, primaryTone } from '../lib/platforms'
 import { assetUrl, timeAgo } from '../lib/format'
 import { categoryLabel, useI18n } from '../lib/i18n'
+import { useFavorites } from '../lib/favorites'
 
 export function AppIcon({ app, large = false }: { app: AppEntry; large?: boolean }) {
   const tone = primaryTone(app)
@@ -23,17 +24,27 @@ export function AppIcon({ app, large = false }: { app: AppEntry; large?: boolean
   )
 }
 
+const DAY = 86_400_000
+
 export function AppCard({ app }: { app: AppEntry }) {
   const { t, lang } = useI18n()
+  const { isFavorite, toggle } = useFavorites()
   const platforms = appPlatforms(app)
+  const favorite = isFavorite(app.slug)
+  const isNew = Date.now() - new Date(app.publishedAt).getTime() < 14 * DAY
 
   return (
-    <Link className="card" to={`/app/${app.slug}`}>
+    <div className="card">
+      <Link className="card-hit" to={`/app/${app.slug}`} aria-label={app.name} />
+
       <div className="card-top">
         <AppIcon app={app} />
         <div className="card-heading">
           <div className="card-name">{app.name}</div>
-          <div className="card-cat">{categoryLabel(app.category, t)}</div>
+          <div className="card-cat">
+            {categoryLabel(app.category, t)}
+            {app.prerelease && <span className="tag tag-beta">{t('badge.beta')}</span>}
+          </div>
         </div>
       </div>
 
@@ -41,6 +52,7 @@ export function AppCard({ app }: { app: AppEntry }) {
 
       <div className="card-foot">
         <span className="ver">v{app.version}</span>
+        {isNew && <span className="tag tag-new">{t('badge.new')}</span>}
         <span className="when">{timeAgo(app.publishedAt, lang)}</span>
         {app.downloads > 0 && <span className="dl">↓ {app.downloads}</span>}
       </div>
@@ -56,6 +68,19 @@ export function AppCard({ app }: { app: AppEntry }) {
           </span>
         ))}
       </div>
-    </Link>
+
+      <button
+        type="button"
+        className={`fav-btn ${favorite ? 'on' : ''}`}
+        aria-pressed={favorite}
+        aria-label={favorite ? t('fav.remove') : t('fav.add')}
+        title={favorite ? t('fav.remove') : t('fav.add')}
+        onClick={() => toggle(app.slug)}
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill={favorite ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+          <path d="M12 20.5s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.6a4.5 4.5 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10Z" />
+        </svg>
+      </button>
+    </div>
   )
 }
