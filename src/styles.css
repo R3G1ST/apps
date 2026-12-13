@@ -7,7 +7,7 @@
   --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.16);
   --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.022));
-  --header-bg: rgba(10, 10, 16, 0.94);
+  --header-bg: rgba(10, 10, 16, 0.97);
   --chip-bg: rgba(255, 255, 255, 0.028);
   --chip-on: rgba(255, 255, 255, 0.11);
   --surface: rgba(255, 255, 255, 0.04);
@@ -34,7 +34,7 @@ html[data-theme='light'] {
   --line: rgba(10, 10, 20, 0.09);
   --line-strong: rgba(10, 10, 20, 0.2);
   --card-bg: linear-gradient(180deg, #ffffff, #fbfbfe);
-  --header-bg: rgba(244, 244, 247, 0.94);
+  --header-bg: rgba(244, 244, 247, 0.97);
   --chip-bg: rgba(10, 10, 20, 0.03);
   --chip-on: rgba(10, 10, 20, 0.09);
   --surface: rgba(10, 10, 20, 0.035);
@@ -619,7 +619,7 @@ html[data-theme='light'] .tag-beta {
 
 .tile-img {
   padding: 0;
-  background: rgba(255, 255, 255, 0.06);
+  background: #f2f2f7;
 }
 
 .mono {

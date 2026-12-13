@@ -68,14 +68,20 @@ async function iconData(iconPath) {
   try {
     const file = path.resolve('public', iconPath)
     const buffer = await readFile(file)
-    const ext = path.extname(file).slice(1).toLowerCase()
-    const mime =
-      ext === 'svg'
-        ? 'image/svg+xml'
-        : ext === 'jpg' || ext === 'jpeg'
-          ? 'image/jpeg'
-          : `image/${ext}`
-    return `data:${mime};base64,${buffer.toString('base64')}`
+    // librsvg не умеет WebP в data-URI — приводим к PNG.
+    const png = await sharp(buffer)
+      .resize(300, 300, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      .png()
+      .toBuffer()
+
+    const { channels } = await sharp(png).stats()
+    const [r, g, b] = channels
+    const luminance = 0.2126 * r.mean + 0.7152 * g.mean + 0.0722 * b.mean
+
+    return {
+      uri: `data:image/png;base64,${png.toString('base64')}`,
+      light: luminance > 170,
+    }
   } catch {
     return null
   }
@@ -122,10 +128,12 @@ function platformColor(platform) {
 function cardSvg({ name, tagline, icon, platforms = [], version, badge }) {
   const nameSize = name.length > 20 ? 50 : 62
   const taglineLines = wrap(tagline, 54, 3)
-  const iconHref = icon
+  const iconHref = icon?.uri
+  const iconBackdrop = icon?.light ? '#1b1b26' : '#f4f4fa'
 
   const iconBlock = iconHref
-    ? `<image href="${iconHref}" x="80" y="146" width="150" height="150" preserveAspectRatio="xMidYMid slice" clip-path="url(#iconClip)"/>`
+    ? `<rect x="80" y="146" width="150" height="150" rx="34" fill="${iconBackdrop}"/>
+       <image href="${iconHref}" x="80" y="146" width="150" height="150" preserveAspectRatio="xMidYMid slice" clip-path="url(#iconClip)"/>`
     : `<rect x="80" y="146" width="150" height="150" rx="34" fill="url(#iconBg)"/>
        <text x="155" y="204" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="48" font-weight="700" fill="#ffffff">${esc(initials(name))}</text>`
 
