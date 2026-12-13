@@ -1,0 +1,72 @@
+{
+  "vela": {
+    "name": "Vela",
+    "tagline": "Remote Play для PlayStation 5/4 — современный интерфейс для macOS",
+    "category": "media"
+  },
+  "airplay-tv": {
+    "name": "AirPlay TV",
+    "tagline": "AirPlay-приёмник для Android TV: зеркалирование экрана и Apple Music. Меньше 1 МБ.",
+    "category": "media"
+  },
+  "betterdiscord-mac-installer": {
+    "name": "BetterDiscord Installer",
+    "tagline": "Нативный установщик и автовосстановление BetterDiscord для macOS",
+    "category": "tools"
+  },
+  "hdrezkatv": {
+    "name": "HDrezka TV",
+    "tagline": "Клиент HDrezka для Android TV: фильмы, сериалы, стриминги и продолжение просмотра",
+    "category": "media"
+  },
+  "turno-app": {
+    "name": "Turno",
+    "tagline": "График, выручка и зарплата для кальянной. Синхронизация Mac ↔ iPhone",
+    "category": "productivity"
+  },
+  "shutdowntimer": {
+    "name": "ShutdownTimer",
+    "tagline": "Таймер автоотключения ПК: сон, перезагрузка, гибернация, уведомления с продлением",
+    "category": "utilities"
+  },
+  "zaprethub": {
+    "name": "ZapretHub",
+    "tagline": "GUI для Zapret и tg-ws-proxy: обход DPI в пару кликов",
+    "category": "security"
+  },
+  "framepulse": {
+    "name": "FramePulse",
+    "tagline": "Игровой оверлей для Windows: FPS, frametime, ЦП, ГП, температура и память",
+    "category": "tools"
+  },
+  "vpnprobe": {
+    "name": "VPNProbe",
+    "tagline": "Проверка VPN-подписок и аудит провайдеров. WPF, .NET 8",
+    "category": "security"
+  },
+  "voxcore": {
+    "name": "VoxCore",
+    "tagline": "Голосовой чат для игр: WinUI 3, UDP voice relay, низкая задержка",
+    "category": "communication"
+  },
+  "routermaster": {
+    "name": "RouterMaster",
+    "tagline": "Настройка роутеров OpenWrt: Podkop, Zapret, темы LuCI и Wi-Fi",
+    "category": "tools"
+  },
+  "sshterminal": {
+    "name": "SSH Terminal",
+    "tagline": "Лёгкий SSH-клиент для Windows",
+    "category": "tools"
+  },
+  "nimboza": {
+    "name": "Nimboza",
+    "tagline": "Погодное приложение для Windows: прогноз, детали по часам",
+    "category": "utilities"
+  },
+  "freelink-app": {
+    "name": "FreeLink",
+    "tagline": "Кроссплатформенный VPN-клиент на sing-box: Windows, macOS и Linux",
+    "category": "security"
+  }
+}

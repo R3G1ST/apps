@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08080c" />
+    <meta name="description" content="R3 Store — приложения R3G1ST для macOS, Windows, Linux, Android TV и iOS. Актуальные версии и прямые загрузки." />
+    <meta property="og:title" content="R3 Store — приложения R3G1ST" />
+    <meta property="og:description" content="Каталог приложений для macOS, Windows, Linux, Android TV и iOS." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>R3 Store — приложения R3G1ST</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('r3-theme');
+          var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
