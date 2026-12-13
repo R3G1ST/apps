@@ -33,7 +33,7 @@ jobs:
           cache: npm
 
       - name: Restore previous catalog
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: public/data
           key: store-data-${{ github.run_id }}
@@ -78,6 +78,13 @@ jobs:
 
       - run: npm run build
         if: steps.check.outputs.changed != 'false'
+
+      - name: Save catalog cache
+        if: steps.check.outputs.changed != 'false'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: public/data
+          key: store-data-${{ github.run_id }}
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         if: steps.check.outputs.changed != 'false'
